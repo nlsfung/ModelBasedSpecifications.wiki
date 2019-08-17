@@ -24,7 +24,7 @@ The following subsections described three different ways in which OCL constraint
 ## OCLinEcore
 OCLinEcore allows the user to embed OCL constraints directly into the .ecore metamodel in the form of annotations. To invoke the OCLinEcore editor, right click the .ecore file and select Open With > OCLinEcoreEditor (see [Fig. 2.c](#fig-oclinecore-editor)). You may be prompted to add the OCL nature to the project, but it can be ignored. 
 
-[Fig. 2.d](#fig-oclinecore-example) shows an example OCL constraint on the SafetyCase class. Once a model is created (see the [Vogella tutorial](https://www.vogella.com/tutorials/EclipseEMF/article.html#create-your-model) for instructions), the constraint can be checked by right-clicking the model root and selecting Validate or OCL > Validate (see [Fig. 2.e](#fig-executing-oclinecore). Right-clicking the root ensures that all OCL constraints are checked.
+[Fig. 2.d](#fig-oclinecore-example) shows an example OCL constraint (i.e. invariant) on the SafetyCase class. Once a model is created (see the [Vogella tutorial](https://www.vogella.com/tutorials/EclipseEMF/article.html#create-your-model) for instructions), the constraint can be checked by right-clicking the model root and selecting Validate or OCL > Validate (see [Fig. 2.e](#fig-executing-oclinecore). Right-clicking the root ensures that all OCL constraints are checked.
 
 ## Complete OCL
 Complete OCL provides a language for specifying OCL constraints in a separate .ocl file from the .ecore metamodel that it complements. To create this file, right click a folder in the project (typically model) and select New > Other... and search for Complete OCL File. Give the .ocl file an appropriate name and click Finish (see [Fig. 2.f](#fig-complete-ocl-file)). As with using OCLinEcore, you may ignore any prompt for adding the OCL nature to the project.
@@ -33,3 +33,32 @@ Complete OCL provides a language for specifying OCL constraints in a separate .o
 
 ## OCL Console
 Eclipse provides a console for evaluating OCL expressions interactively, which can be opened by right-clicking on the model and selecting OCL > Show OCL Console (see [Fig. 2.i](#fig-ocl-console)). To evaluate a constraint, select the model element on which it applies and enter it into the console. [Fig. 2.j](#fig-ocl-console-example) shows an example equivalent to the ones shown in [Fig. 2.d](#fig-oclinecore-example) and [Fig. 2.g](#fig-complete-ocl-example).
+
+# Example Constraints
+The following sub-sections outline some OCL constraints that can be added to an metamodel. They are implemented using OCLinEcore, and the full set of constraints can be found in the [.ecore file](https://github.com/nlsfung/ModelBasedSpecifications/blob/master/EclipseOCL/edu.toronto.cs.se.modelepedia.basicsafetycase/model/basicsafetycase.ecore) for safety cases.
+
+## Class Invariants
+Invariants are boolean conditions that must be satisfied by instances of the corresponding model element. For example, the following SingleRoot invariant added to the SafetyCase class ensures that a safety case only has one root by counting the number of model elements that do not support another element:
+
+invariant SingleRoot: self.goals -> union(self.solutions) -> select(elem | elem.supports -> size() = 0) -> size() = 1;
+
+## Query Bodies
+If an operation does not produce any side effects, then it is considered a query, and its body can be specified using an OCL expression. For example, the following is the body of the getDescendants() operation in the Supportable class, which, as its name suggests, returns all the model elements (viz. goals and solutions) that are directly or indirectly supported by the selected supportable instance:
+
+body: self.supportedBy -> closure(s | if s.oclIsKindOf(Supportable) then s.oclAsType(Supportable).supportedBy else s.oclAsSet() endif);
+
+## Pre- and Post-Conditions
+If an operation has side effects, then instead of specifying its body, OCL expressions can be used to specify its pre- and post-conditions. For example, the following pre-condition on the deleteGoal() operation ensures that the safety case must contain a goal before that goal can be deleted:
+
+precondition : self.goals -> includes(g);
+
+## Initial and Derived Values
+The following OCL expression is an example of how the user can specify an initial, default value for an attribute. In this case, the OCL expression is used to provide an ID to a safety case element based on its type (whether it is a goal or a solution) and on the current count of its type:
+
+initial: if self.oclIsTypeOf(Goal) then 'G'.concat(self.oclAsType(Goal).count.toString()) else 'Sn'.concat(self.oclAsType(Solution).count.toString()) endif;
+
+Furthermore, the following is an OCL expression for the count attribute in the Goal class to determine the number of goals in a safety case. Note that although the it is prefixed with the "initial" keyword, count is a derived value and cannot be modified by the user since it is flagged as such in the metamodel (see [Fig. 2.b](#fig-safety-case-metamodel)):
+
+initial: Goal.allInstances() -> size();
+
+
