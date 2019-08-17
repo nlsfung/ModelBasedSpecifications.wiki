@@ -57,7 +57,7 @@ The following OCL expression is an example of how the user can specify an initia
 
 initial: if self.oclIsTypeOf(Goal) then 'G'.concat(self.oclAsType(Goal).count.toString()) else 'Sn'.concat(self.oclAsType(Solution).count.toString()) endif;
 
-Furthermore, the following is an OCL expression for the count attribute in the Goal class to determine the number of goals in a safety case. Note that although the it is prefixed with the "initial" keyword, count is a derived value and cannot be modified by the user since it is flagged as such in the metamodel (see [Fig. 2.b](#fig-safety-case-metamodel)):
+Similarly, the following is an OCL expression for the count attribute in the Goal class to determine the number of goals in a safety case. Since the count attribute is flagged as derived (see [Fig. 2.b](#fig-safety-case-metamodel)), its value will be automatically refreshed every time it is required (such as when creating a default ID for a new goal):
 
 initial: Goal.allInstances() -> size();
 
